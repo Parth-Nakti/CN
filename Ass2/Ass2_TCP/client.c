@@ -8,13 +8,11 @@
 
 int main()
 {
-//create Socket
 int clientsocket,a,b,sum;
-//char serverresponse[256];
 struct sockaddr_in serveraddress;
 
-clientsocket=socket(AF_INET,SOCK_STREAM,0);// create socket
-//SOCKET function returns the integer
+clientsocket=socket(AF_INET,SOCK_STREAM,0);
+
 if(clientsocket<0)
 printf("socket is not created\n");
 else 
@@ -22,7 +20,7 @@ printf("socket is created succesfully\n");
 
 serveraddress.sin_family=AF_INET;
 serveraddress.sin_port=htons(9000);
-//serveraddress.sin_addr.s_addr= htons("192.168.56.1");
+
 serveraddress.sin_addr.s_addr= inet_addr("127.0.0.1");
 
 int constatus=connect(clientsocket,(struct sockaddr *) &serveraddress, sizeof(serveraddress));

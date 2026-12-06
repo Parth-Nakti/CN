@@ -7,7 +7,6 @@
 #include <arpa/inet.h>
 #include <math.h>
 
-/* Returns 1 if x is a power of 2 */
 int isPowerOf2(int x)
 {
     if (x < 1)
@@ -19,7 +18,6 @@ int isPowerOf2(int x)
     return x == 1;
 }
 
-/* XOR using ordinary comparison */
 int xorBit(int a, int b)
 {
     return a != b;
@@ -118,7 +116,6 @@ int main()
             }
         }
 
-        /* For odd parity, invert the even-parity result */
         if (isEven)
             code[p] = x;
         else
