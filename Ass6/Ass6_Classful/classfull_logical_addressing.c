@@ -17,12 +17,12 @@ int main(){
         i++;
     }
 
-    if(int_ip>0 && int_ip<=123){
+    if(int_ip>0 && int_ip<=127){
             class='A';
             NID=8;
             HID=24;
         }
-        else if(int_ip<=193){
+        else if(int_ip<=191){
             class='B';
             NID=16;
             HID=16;

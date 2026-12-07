@@ -44,7 +44,7 @@ int main()
     scanf("%d",&b);
 
     printf("Enter operator (+ - * /): ");
-    scanf("%c",&op);
+    scanf(" %c",&op);
 
     send(clientsocket,&a,sizeof(a),0);
     send(clientsocket,&b,sizeof(b),0);

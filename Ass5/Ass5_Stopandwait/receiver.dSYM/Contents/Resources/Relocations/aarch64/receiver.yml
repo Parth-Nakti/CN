@@ -1,5 +1,0 @@
----
-triple:          'arm64-apple-darwin'
-binary-path:     '/Users/parth/CN_LAB/Ass5_Stop_and_wait/receiver'
-relocations:     []
-...
