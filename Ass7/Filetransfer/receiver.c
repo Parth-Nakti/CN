@@ -25,10 +25,6 @@ int main()
         return 1;
     }
 
-    int opt = 1;
-    setsockopt(server_sock, SOL_SOCKET, SO_REUSEADDR,
-               &opt, sizeof(opt));
-
     server.sin_family = AF_INET;
     server.sin_port = htons(PORT);
     server.sin_addr.s_addr = INADDR_ANY;
@@ -95,14 +91,11 @@ int main()
 
     /* Receive and save the file contents */
     while ((n = recv(client_sock, buffer, SIZE, 0)) > 0) {
-        if (fwrite(buffer, 1, n, fp) != (size_t)n) {
-            perror("Writing file failed");
-            fclose(fp);
-            close(client_sock);
-            close(server_sock);
-            return 1;
-        }
+
+    fwrite(buffer, 1, n, fp);
+
     }
+    
 
     if (n < 0) {
         perror("Receiving file failed");

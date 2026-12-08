@@ -15,12 +15,14 @@ struct Edge {
 };
 
 int main() {
+
     int server_fd, client_fd;
     struct sockaddr_in server, client;
     socklen_t len = sizeof(client);
 
     char message[4096];
     int V, E, source;
+
     struct Edge edges[MAXE];
     long long dist[MAXV];
     int visited[MAXV] = {0};
@@ -36,6 +38,7 @@ int main() {
     listen(server_fd, 1);
 
     printf("Waiting for sender...\n");
+
     client_fd = accept(server_fd, (struct sockaddr *)&client, &len);
 
     int n = recv(client_fd, message, sizeof(message) - 1, 0);
@@ -48,13 +51,16 @@ int main() {
 
     message[n] = '\0';
 
-    char *token = strtok(message, " ");
-    if (token == NULL) return 0;
-    sscanf(token, "%d", &V);
+    // READ V AND E
 
-    token = strtok(NULL, " ");
-    if (token == NULL) return 0;
-    sscanf(token, "%d", &E);
+    int pos = 0;
+
+    if (sscanf(message, "%d %d%n", &V, &E, &pos) != 2) {
+        printf("Invalid data received.\n");
+        close(client_fd);
+        close(server_fd);
+        return 0;
+    }
 
     if (V < 1 || V > MAXV || E < 0 || E > MAXE) {
         printf("Invalid graph size.\n");
@@ -63,21 +69,29 @@ int main() {
         return 0;
     }
 
+    // READ EDGES
+
     for (int i = 0; i < E; i++) {
-        token = strtok(NULL, " ");
-        if (token == NULL) return 0;
-        sscanf(token, "%d", &edges[i].u);
 
-        token = strtok(NULL, " ");
-        if (token == NULL) return 0;
-        sscanf(token, "%d", &edges[i].v);
+        int used;
 
-        token = strtok(NULL, " ");
-        if (token == NULL) return 0;
-        sscanf(token, "%d", &edges[i].w);
+        if (sscanf(message + pos, "%d %d %d%n",
+                   &edges[i].u,
+                   &edges[i].v,
+                   &edges[i].w,
+                   &used) != 3) {
+
+            printf("Invalid edge data.\n");
+            close(client_fd);
+            close(server_fd);
+            return 0;
+        }
+
+        pos = pos + used;
 
         if (edges[i].u < 0 || edges[i].u >= V ||
             edges[i].v < 0 || edges[i].v >= V) {
+
             printf("Invalid edge vertex.\n");
             close(client_fd);
             close(server_fd);
@@ -89,9 +103,14 @@ int main() {
         }
     }
 
-    token = strtok(NULL, " ");
-    if (token == NULL) return 0;
-    sscanf(token, "%d", &source);
+    // READ SOURCE
+
+    if (sscanf(message + pos, "%d", &source) != 1) {
+        printf("Invalid source data.\n");
+        close(client_fd);
+        close(server_fd);
+        return 0;
+    }
 
     if (source < 0 || source >= V) {
         printf("Invalid source vertex.\n");
@@ -107,27 +126,38 @@ int main() {
         return 0;
     }
 
+    // INITIALIZE DISTANCES
+
     for (int i = 0; i < V; i++) {
         dist[i] = INF;
     }
+
     dist[source] = 0;
 
+    // DIJKSTRA ALGORITHM
+
     for (int count = 0; count < V; count++) {
+
         int u = -1;
 
         for (int i = 0; i < V; i++) {
+
             if (!visited[i] && dist[i] != INF &&
                 (u == -1 || dist[i] < dist[u])) {
+
                 u = i;
             }
         }
 
-        if (u == -1) break;
+        if (u == -1)
+            break;
 
         visited[u] = 1;
 
         for (int j = 0; j < E; j++) {
+
             if (edges[j].u == u) {
+
                 int v = edges[j].v;
                 int w = edges[j].w;
 
@@ -138,17 +168,22 @@ int main() {
         }
     }
 
+    // DISPLAY RESULT
+
     printf("\n===== DIJKSTRA =====\n");
 
     for (int i = 0; i < V; i++) {
+
         if (dist[i] == INF) {
             printf("Distance to %d: INF (unreachable)\n", i);
-        } else {
+        }
+        else {
             printf("Distance to %d: %lld\n", i, dist[i]);
         }
     }
 
     close(client_fd);
     close(server_fd);
+
     return 0;
 }
