@@ -46,13 +46,10 @@ int main() {
 
     message[n] = '\0';
 
-    char *token = strtok(message, " ");
-    if (token == NULL) return 0;
-    sscanf(token, "%d", &V);
+    // READ V AND E
+    int pos = 0;
 
-    token = strtok(NULL, " ");
-    if (token == NULL) return 0;
-    sscanf(token, "%d", &E);
+    sscanf(message, "%d %d%n", &V, &E, &pos);
 
     if (V < 1 || V > MAXV || E < 0 || E > MAXE) {
         printf("Invalid graph size.\n");
@@ -61,21 +58,20 @@ int main() {
         return 0;
     }
 
+    // READ EDGES
     for (int i = 0; i < E; i++) {
-        token = strtok(NULL, " ");
-        if (token == NULL) return 0;
-        sscanf(token, "%d", &edges[i].u);
 
-        token = strtok(NULL, " ");
-        if (token == NULL) return 0;
-        sscanf(token, "%d", &edges[i].v);
+        sscanf(message + pos, "%d %d %d%n",
+               &edges[i].u,
+               &edges[i].v,
+               &edges[i].w,
+               &n);
 
-        token = strtok(NULL, " ");
-        if (token == NULL) return 0;
-        sscanf(token, "%d", &edges[i].w);
+        pos = pos + n;
 
         if (edges[i].u < 0 || edges[i].u >= V ||
             edges[i].v < 0 || edges[i].v >= V) {
+
             printf("Invalid edge vertex.\n");
             close(client_fd);
             close(server_fd);
@@ -83,9 +79,8 @@ int main() {
         }
     }
 
-    token = strtok(NULL, " ");
-    if (token == NULL) return 0;
-    sscanf(token, "%d", &source);
+    // READ SOURCE
+    sscanf(message + pos, "%d", &source);
 
     if (source < 0 || source >= V) {
         printf("Invalid source vertex.\n");
@@ -94,50 +89,60 @@ int main() {
         return 0;
     }
 
+    // INITIALIZE DISTANCES
     for (int i = 0; i < V; i++) {
         dist[i] = INF;
     }
+
     dist[source] = 0;
 
+    // BELLMAN-FORD ALGORITHM
     for (int i = 1; i < V; i++) {
+
         int changed = 0;
 
         for (int j = 0; j < E; j++) {
+
             int u = edges[j].u;
             int v = edges[j].v;
             int w = edges[j].w;
 
             if (dist[u] != INF && dist[u] + w < dist[v]) {
+
                 dist[v] = dist[u] + w;
                 changed = 1;
             }
         }
 
-        if (!changed) break;
+        if (!changed)
+            break;
     }
 
     int negativeCycle = 0;
 
     for (int j = 0; j < E; j++) {
+
         int u = edges[j].u;
         int v = edges[j].v;
         int w = edges[j].w;
 
         if (dist[u] != INF && dist[u] + w < dist[v]) {
+
             negativeCycle = 1;
             break;
         }
     }
 
-    printf("\n===== BELLMAN-FORD =====\n");
-
     if (negativeCycle) {
         printf("Negative-weight cycle reachable from source!\n");
-    } else {
+    }
+    else {
         for (int i = 0; i < V; i++) {
+
             if (dist[i] == INF) {
                 printf("Distance to %d: INF (unreachable)\n", i);
-            } else {
+            }
+            else {
                 printf("Distance to %d: %lld\n", i, dist[i]);
             }
         }
@@ -145,5 +150,6 @@ int main() {
 
     close(client_fd);
     close(server_fd);
+
     return 0;
 }

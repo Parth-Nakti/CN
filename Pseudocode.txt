@@ -1,0 +1,661 @@
+COMPUTER NETWORKS — ALL PRACTICAL PSEUDOCODES
+42 C source files | Assignments 2–7 + extra TCP practice
+Based on CN-main (3)(1).zip. Simplified exam-oriented logic; not a code correctness audit.
+tt = transmission time; tp = propagation time; ACK = acknowledgement; INF = infinity.
+For socket programs, start receiver/server before transmitter/client.
+Assignment 1 is not present.
+
+========================================================================
+01. Ass2/Ass2_Calculator/client.c
+========================================================================
+START
+    Create TCP socket; connect to server.
+    INPUT a, b, operator.
+    Send a, b and operator separately.
+    Receive integer result.
+    Display result and close socket.
+STOP
+
+========================================================================
+02. Ass2/Ass2_Calculator/server.c
+========================================================================
+START
+    Create TCP socket; bind, listen and accept client.
+    Receive a, b and operator.
+    SWITCH operator:
+        + : result = a + b
+        - : result = a - b
+        * : result = a * b
+        / : result = a / b
+        DEFAULT: result = 0
+    Send result and close sockets.
+STOP
+
+========================================================================
+03. Ass2/Ass2_TCP/client.c
+========================================================================
+START
+    Create TCP socket; connect to server.
+    Receive greeting from server.
+    Display greeting.
+    Close socket.
+STOP
+
+========================================================================
+04. Ass2/Ass2_TCP/server.c
+========================================================================
+START
+    Create TCP socket; bind, listen and accept client.
+    Send "Hello Client and we are connected now".
+    Close server socket.
+STOP
+
+========================================================================
+05. Ass2/Ass2_UDP/client.c
+========================================================================
+START
+    Create UDP socket; set receiver address to localhost.
+    Send "Hello Server" using SENDTO.
+    Receive reply using RECVFROM.
+    Display reply and close socket.
+STOP
+
+========================================================================
+06. Ass2/Ass2_UDP/server.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive client message and address.
+    Display message.
+    Send "Hello Client" to client address.
+    Close socket.
+STOP
+
+========================================================================
+07. Ass3/Ass3_DSSS/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive spread data.
+    Divide data into 11-bit blocks.
+    FOR each block:
+        IF block equals chip 10110111000: append 0.
+        ELSE: append 1.
+    Display decoded data and close socket.
+STOP
+
+========================================================================
+08. Ass3/Ass3_DSSS/transmitter.c
+========================================================================
+START
+    INPUT binary data.
+    chip = 10110111000; spread = empty.
+    FOR each data bit:
+        IF bit = 0: append chip.
+        ELSE: append inverted chip.
+    Display spread data.
+    Create UDP socket; set receiver address to localhost.
+    Send spread data and close socket.
+STOP
+
+========================================================================
+09. Ass3/Ass3_FHSS/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive n, f, frequencies and hopping sequence.
+    FOR i = 0 to n-1:
+        Receive frequency and message.
+        expected = freq[hop_seq[i]].
+        IF received frequency = expected: display packet.
+        ELSE: report wrong frequency.
+    Close socket.
+STOP
+
+========================================================================
+10. Ass3/Ass3_FHSS/transmitter.c
+========================================================================
+START
+    INPUT packet count n, frequency count f.
+    INPUT frequency array, n hopping indices and n messages.
+    Create UDP socket; set receiver address to localhost.
+    Send n, f, frequencies and hopping sequence.
+    FOR i = 0 to n-1:
+        current_frequency = freq[hop_seq[i]].
+        Send current_frequency and message[i].
+    Close socket.
+STOP
+
+========================================================================
+11. Ass4/Ass4_Bitstuffing/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive stuffed data.
+    Skip initial FLAG.
+    WHILE data remains:
+        Read bits until next FLAG.
+        After five consecutive 1s, skip stuffed 0 if present.
+        Display recovered nonempty packet.
+        Move past FLAG.
+    Close socket.
+STOP
+
+========================================================================
+12. Ass4/Ass4_Bitstuffing/transmitter.c
+========================================================================
+START
+    INPUT packet count and binary packets.
+    Initialize result with FLAG = 01111110.
+    FOR each packet:
+        ones = 0.
+        FOR each bit:
+            Append bit.
+            IF bit = 1: increment ones.
+            ELSE: ones = 0.
+            IF ones = 5: append 0; ones = 0.
+        Append FLAG.
+    Display result.
+    Create UDP socket; set receiver address to localhost.
+    Send result and close socket.
+STOP
+
+========================================================================
+13. Ass4/Ass4_Bytecount/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive framed data; i = 0.
+    WHILE data[i] is not end of string:
+        n = numeric value of data[i].
+        IF n is outside 2..9 or frame exceeds received bytes: stop parsing.
+        Copy next n-1 characters to output.
+        Advance i by n.
+    Display combined original data; close socket.
+STOP
+
+========================================================================
+14. Ass4/Ass4_Bytecount/transmitter.c
+========================================================================
+START
+    INPUT packet count (1 to 100).
+    INPUT each packet (maximum 8 characters).
+    FOR each packet:
+        count = length(packet) + 1.
+        Append count digit followed by packet to result.
+        Check result buffer capacity.
+    Display result.
+    Create UDP socket; set receiver address to localhost.
+    Send result and close socket.
+STOP
+
+========================================================================
+15. Ass4/Ass4_Bytestuffing/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive stuffed data; skip initial FLAG.
+    WHILE data remains:
+        Read until unescaped FLAG.
+        IF ESC followed by FLAG or ESC: copy following token literally.
+        ELSE: copy ordinary data.
+        Display nonempty recovered packet.
+        Skip delimiter.
+    Close socket.
+STOP
+
+========================================================================
+16. Ass4/Ass4_Bytestuffing/transmitter.c
+========================================================================
+START
+    FLAG = 01111110; ESC = 00011011.
+    INPUT packet count and packets.
+    Append initial FLAG.
+    FOR each packet:
+        IF entire packet equals FLAG: append ESC then FLAG.
+        ELSE IF entire packet equals ESC: append ESC twice.
+        ELSE: append packet unchanged.
+        Append FLAG.
+    Create UDP socket; set receiver address to localhost.
+    Send stuffed data and close socket.
+STOP
+
+========================================================================
+17. Ass5/Ass5_CRC/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive key and codeword.
+    n = length(key)-1.
+    Perform same modulo-2 XOR division on codeword.
+    IF last n bits are all zero:
+        Display data accepted (no error detected).
+    ELSE: display error detected.
+    Close socket.
+STOP
+
+========================================================================
+18. Ass5/Ass5_CRC/transmitter.c
+========================================================================
+START
+    Create UDP socket; set receiver address to localhost.
+    INPUT data and generator key.
+    n = length(key)-1.
+    Append n zeros to data.
+    Perform modulo-2 division: skip leading zeros; XOR key at each leading 1 while key fits.
+    Extract last n bits as remainder.
+    Append remainder to original data to form codeword.
+    Send key and codeword in packet.
+    Close socket.
+STOP
+
+========================================================================
+19. Ass5/Ass5_GBN/2nd_transmitter.c
+========================================================================
+START
+    INPUT tt, tp, loss (minimum 2).
+    a = integer(tp/tt); total_packets = 1+2*a.
+    sequence_bits = floor(log2(total_packets)).
+    window_size = min(2^sequence_bits, total_packets).
+    Create UDP socket; set receiver address to localhost.
+    Send total_packets, window_size, tt, tp, loss.
+    Set receive timeout = tt+2*tp.
+    base = 1; next = 1; initialize queue and counters.
+    WHILE base <= total_packets:
+        Send new packets while next is within window.
+        Wait for cumulative ACK.
+        IF valid ACK received:
+            Remove acknowledged packets; base = ACK+1.
+        ELSE on timeout:
+            Retransmit all outstanding packets from base to next-1.
+        Update timer and transmission count.
+    Display total time and transmissions; close socket.
+STOP
+
+========================================================================
+20. Ass5/Ass5_GBN/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive configuration; expected = 1; counter = 0.
+    Initialize lost array to zero.
+    WHILE expected <= total_packets:
+        Receive packet.
+        IF packet != expected: discard.
+        ELSE IF packet not previously dropped:
+            Increment counter.
+            IF counter = loss: mark packet lost; continue without ACK.
+            ELSE: accept, send cumulative ACK, increment expected.
+        ELSE: accept recovered packet; ACK; increment expected; counter = 1.
+    Close socket.
+STOP
+
+========================================================================
+21. Ass5/Ass5_GBN/transmitter.c
+========================================================================
+START
+    INPUT total_packets, window_size, tt, tp, loss.
+    Create UDP socket; set receiver address to localhost.
+    Send total_packets, window_size, tt, tp, loss.
+    Set receive timeout = tt+2*tp.
+    base = 1; next = 1; initialize queue and counters.
+    WHILE base <= total_packets:
+        Send new packets while next is within window.
+        Wait for cumulative ACK.
+        IF valid ACK received:
+            Remove acknowledged packets; base = ACK+1.
+        ELSE on timeout:
+            Retransmit all outstanding packets from base to next-1.
+        Update timer and transmission count.
+    Display total time and transmissions; close socket.
+STOP
+
+========================================================================
+22. Ass5/Ass5_Hammingcode/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive parity method, length and codeword.
+    Validate and store bits by position.
+    syndrome = 0.
+    FOR each parity position p:
+        Recompute parity over positions containing p.
+        IF parity mismatch: add p to syndrome.
+    IF syndrome = 0: report no error.
+    ELSE IF syndrome <= n: flip bit at syndrome.
+    ELSE: report cannot correct.
+    Display corrected codeword and non-parity data bits.
+    Close socket.
+STOP
+
+========================================================================
+23. Ass5/Ass5_Hammingcode/transmitter.c
+========================================================================
+START
+    INPUT binary data, optional error position, even/odd parity.
+    Find smallest r such that 2^r >= m+r+1.
+    n = m+r.
+    Reserve positions 1,2,4,8,... for parity.
+    Place data in remaining positions from rightmost input bit.
+    FOR each parity position p:
+        XOR bits at positions whose binary index contains p.
+        Set parity bit according to selected parity.
+    IF requested position is valid: flip that bit.
+    Serialize parity, n and codeword (n down to 1).
+    Create UDP socket; set receiver address to localhost.
+    Send message; close socket.
+STOP
+
+========================================================================
+24. Ass5/Ass5_Selectiverepeat/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive and validate configuration; recv_base = 1.
+    Initialize buffered array.
+    WHILE recv_base <= total_packets:
+        Receive packet.
+        IF old valid packet: re-ACK and continue.
+        IF outside current window: discard.
+        Increment loss counter; drop every loss-th arrival.
+        Otherwise buffer packet and send individual ACK.
+        WHILE packet at recv_base is buffered:
+            Deliver packet; increment recv_base.
+    Free buffer; close socket.
+STOP
+
+========================================================================
+25. Ass5/Ass5_Selectiverepeat/transmitter.c
+========================================================================
+START
+    INPUT tt, tp, loss; validate.
+    a = integer(tp/tt); total_packets = max(1,1+2*a).
+    Calculate window by doubling from 1 while permitted by total_packets.
+    RTT = 2*(tt+tp).
+    Create UDP socket; set receiver address to localhost.
+    Send configuration.
+    Initialize sent, acked, deadline arrays; base = next = 1.
+    WHILE base <= total_packets:
+        Send unsent packets within window; set individual deadlines.
+        Poll until ACK or earliest deadline.
+        Mark valid ACKed packet.
+        FOR each unacknowledged expired packet:
+            Retransmit only that packet; reset deadline.
+        Advance base past consecutive ACKed packets.
+    Display elapsed time and transmissions; free arrays; close socket.
+STOP
+
+========================================================================
+26. Ass5/Ass5_Slidingwindow/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive max_packets, tt, tp; expected = 0.
+    WHILE expected < max_packets:
+        Receive packet.
+        IF packet = expected:
+            Send ACK containing packet number.
+            Increment expected.
+        ELSE: reject packet.
+    Close socket.
+STOP
+
+========================================================================
+27. Ass5/Ass5_Slidingwindow/transmitter.c
+========================================================================
+START
+    INPUT tt, tp.
+    a = integer(tp/tt); max_packets = 1+2*a.
+    sequence_bits = floor(log2(max_packets)).
+    window = min(2^sequence_bits, max_packets).
+    Create UDP socket; set receiver address to localhost.
+    Send max_packets, tt, tp.
+    Initialize queue, counters and simulated timer.
+    WHILE acknowledged < max_packets:
+        Send new packets until window is full or none remain.
+        Enqueue sent packet and update counters/time.
+        Receive ACK; remove acknowledged packet from queue.
+        Slide window and update simulated time.
+    Display total time; close socket.
+STOP
+
+========================================================================
+28. Ass5/Ass5_Stopandwait/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive packet count, tt and tp.
+    Repeat count times:
+        Receive packet; display packet.
+        Send ACK = 1.
+    Close socket.
+STOP
+
+========================================================================
+29. Ass5/Ass5_Stopandwait/transmitter.c
+========================================================================
+START
+    INPUT packet count, tt, tp.
+    Create UDP socket; set receiver address to localhost.
+    Send configuration.
+    FOR packet = 1 to count:
+        Send packet.
+        Wait for ACK.
+        IF ACK != 1: stop.
+        Update simulated total time.
+    Display total time; close socket.
+STOP
+
+========================================================================
+30. Ass5/Ass5_Stopandwaitarq/receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    Receive configuration; expected = 1.
+    WHILE expected <= count:
+        Receive frame.
+        IF frame divisible by loss interval and not last dropped:
+            Remember dropped frame; continue without ACK.
+        IF frame = expected: accept and increment expected.
+        ELSE: report duplicate.
+        Send ACK containing frame number.
+    Close socket.
+STOP
+
+========================================================================
+31. Ass5/Ass5_Stopandwaitarq/transmitter.c
+========================================================================
+START
+    INPUT count, tt, tp, loss interval (minimum 2).
+    Create UDP socket; set receiver address to localhost.
+    Send configuration.
+    frame = 1; clock = 0.
+    WHILE frame <= count:
+        Send frame; poll for matching ACK during RTT.
+        IF matching ACK: increment frame.
+        ELSE:
+            Wait longer; report timeout; retransmit frame.
+            Poll again; advance only if matching ACK arrives.
+        Update simulated clock.
+    Display total time; close socket.
+STOP
+
+========================================================================
+32. Ass6/Ass6_Classful/classfull_logical_addressing.c
+========================================================================
+START
+    INPUT IPv4 address.
+    Extract first octet x.
+    IF 0 < x <= 127: class A; NID=8; HID=24.
+    ELSE IF x <= 191: class B; NID=16; HID=16.
+    ELSE IF x <= 223: class C; NID=24; HID=8.
+    ELSE IF x <= 239: class D; NID=HID=-1.
+    ELSE IF x <= 255: class E; NID=HID=-1.
+    ELSE: report invalid address and stop.
+    For A/B/C, retain network octets and replace host octets with 255 to form DBA.
+    For D/E, DBA is empty.
+    Display IP, class, NID, HID, LBA and DBA.
+    NOTE: original code prints DBA for both LBA and DBA; correct LBA is 255.255.255.255. It also lacks full IP validation.
+STOP
+
+========================================================================
+33. Ass6/Ass6_Classless/classless_logical_addressing.c
+========================================================================
+START
+    INPUT IPv4 address; convert each octet into 8 bits.
+    Display 32-bit binary address.
+    INPUT choice (1=FLSM, 2=VLSM).
+    IF choice = 1:
+        INPUT original prefix and number of subnets n.
+        IF n is not a positive power of 2: stop.
+        borrowed = ceil(log2(n)).
+        prefix = original prefix + borrowed.
+        host_bits = 32-prefix.
+        FOR i = 0 to n-1:
+            Copy original IP to first and last address arrays.
+            Set host bits to 0 in first and 1 in last.
+            Insert binary subnet index i into borrowed bits of both.
+            Convert both to decimal and display.
+        Display usable host expression 2^host_bits-2.
+        Copy original IP to mask; set first prefix bits to 1.
+        Display mask.
+    ELSE IF choice = 2:
+        INPUT number of subnets only.
+    NOTE: VLSM is unfinished. Mask host bits should be zero, not copied from IP; prefix validation is missing.
+STOP
+
+========================================================================
+34. Ass6/Dijkstra/receiver.c
+========================================================================
+START
+    Create TCP socket; bind, listen and accept client.
+    Receive and parse graph message.
+    Validate V, E, edge endpoints and source.
+    Initialize all distances to INF; dist[source] = 0.
+    Reject negative edge weights.
+    Initialize visited array to false.
+    Repeat at most V times:
+        Select unvisited reachable vertex u with minimum distance.
+        IF none exists: break.
+        Mark u visited.
+        FOR each outgoing edge (u,v,w):
+            IF v unvisited AND dist[u]+w < dist[v]:
+                dist[v] = dist[u]+w.
+    Display all distances (INF for unreachable); close sockets.
+STOP
+
+========================================================================
+35. Ass6/Dijkstra/transmitter.c
+========================================================================
+START
+    Create TCP socket; connect to server.
+    INPUT vertex count V and edge count E.
+    FOR each edge: INPUT source, destination, weight.
+    INPUT starting vertex.
+    Serialize V, E, edges and starting vertex into message.
+    Send message and close socket.
+STOP
+
+========================================================================
+36. Ass6/bellmanFord/receiver.c
+========================================================================
+START
+    Create TCP socket; bind, listen and accept client.
+    Receive and parse graph message.
+    Validate V, E, edge endpoints and source.
+    Initialize all distances to INF; dist[source] = 0.
+    Repeat at most V-1 times:
+        changed = false.
+        FOR each edge (u,v,w):
+            IF dist[u] != INF AND dist[u]+w < dist[v]:
+                dist[v] = dist[u]+w; changed = true.
+        IF not changed: break.
+    Check all edges again for possible relaxation from reachable u.
+    IF any can relax: report reachable negative cycle.
+    ELSE: display all distances (INF for unreachable).
+    Close sockets.
+STOP
+
+========================================================================
+37. Ass6/bellmanFord/transmitter.c
+========================================================================
+START
+    Create TCP socket; connect to server.
+    INPUT vertex count V and edge count E.
+    FOR each edge: INPUT source, destination, weight.
+    INPUT starting vertex.
+    Serialize V, E, edges and starting vertex into message.
+    Send message and close socket.
+STOP
+
+========================================================================
+38. Ass7/Chatbot/Receiver.c
+========================================================================
+START
+    Create UDP socket; bind to local port.
+    WHILE true:
+        Receive and display client message.
+        IF message = exit: break.
+        INPUT reply; remove newline.
+        Send reply to client.
+        IF reply = exit: break.
+    Close socket.
+STOP
+
+========================================================================
+39. Ass7/Chatbot/Transmitter.c
+========================================================================
+START
+    Create UDP socket; set receiver address to localhost.
+    WHILE true:
+        INPUT message; remove newline.
+        Send message.
+        IF message = exit: break.
+        Receive and display server reply.
+        IF reply = exit: break.
+    Close socket.
+STOP
+
+========================================================================
+40. Ass7/Filetransfer/receiver.c
+========================================================================
+START
+    Create TCP socket; bind, listen and accept client.
+    Receive one-byte file type.
+    Select received.txt, received.mp3 or received.mp4.
+    Open output file in binary write mode.
+    WHILE bytes are received:
+        Write received bytes to file.
+        Check write errors.
+    Report success on EOF or receive error.
+    Close file and sockets.
+STOP
+
+========================================================================
+41. Ass7/Filetransfer/transmitter.c
+========================================================================
+START
+    Create TCP socket; connect to server.
+    INPUT choice (1=text, 2=audio, 3=video).
+    Select sample.txt, audio.mp3 or video.mp4.
+    Open selected file in binary read mode.
+    Send choice as one byte.
+    WHILE file has data:
+        Read up to 1024 bytes.
+        Send all bytes, repeating send if partial.
+    Close file; shut down writing; close socket.
+STOP
+
+========================================================================
+42. Practice_TCP/server.c
+========================================================================
+START
+    Create TCP socket; bind, listen and accept client.
+    WHILE true:
+        Clear buffer; read client message.
+        Display client message.
+        Clear buffer; INPUT reply (single word).
+        Write reply to client.
+        IF reply = Bye: break.
+    Close sockets.
+STOP
