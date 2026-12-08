@@ -128,7 +128,9 @@ int main(){
     printf("\nIP Address: %s",ip);
     printf("\nClass: %c",class);
     printf("\nBits in network id :%d",NID);
+    printf("\nNo. of networks :2^(%d-1)",NID);
     printf("\nBits in host id :%d",HID);
+    printf("\nNo. of hosts :2^%d - 2",HID);
     printf("\nLBA :%s",DBA);
     printf("\nDBA :%s",DBA);
 
