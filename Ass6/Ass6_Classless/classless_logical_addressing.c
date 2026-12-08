@@ -1,256 +1,419 @@
 
 #include <stdio.h>
+#include <stdlib.h>
 
-void decimal_to_bits(int num, int bits[], int start) {
-    for (int i = 7; i >= 0; i--) {
-        bits[start + i] = num % 2;
+void toBinary(int num, int binary[], int start) {
+    for (int i = start + 7; i >= start; i--) {
+        binary[i] = num % 2;
         num = num / 2;
     }
 }
 
-int bits_to_decimal(int bits[], int start) {
-    int value = 0;
-    for (int i = 0; i < 8; i++) {
-        value = value * 2 + bits[start + i];
+int toDecimal(int binary[], int start) {
+    int decimal = 0, power = 1;
+
+    for (int i = start + 7; i >= start; i--) {
+        decimal = decimal + binary[i] * power;
+        power = power * 2;
     }
-    return value;
+
+    return decimal;
 }
 
-void ip_to_bits(int octet[], int bits[]) {
-    for (int i = 0; i < 4; i++) {
-        decimal_to_bits(octet[i], bits, i * 8);
+void print_ip(int ip[]) {
+    for (int i = 0; i < 32; i += 8) {
+        printf("%d", toDecimal(ip, i));
+
+        if (i < 24)
+            printf(".");
     }
+    printf("\n");
 }
 
-int and_bit(int x, int y) {
-    if (x == 1 && y == 1)
-        return 1;
-    return 0;
+void copy_ip(int ip[], int copy[]) {
+    for (int i = 0; i < 32; i++)
+        copy[i] = ip[i];
 }
 
-void make_mask(int prefix, int mask[]) {
-    for (int i = 0; i < 32; i++) {
-        if (i < prefix)
-            mask[i] = 1;
-        else
-            mask[i] = 0;
-    }
-}
+int power_of_2(int n) {
+    int result = 1;
 
-void print_ip(int bits[]) {
-    printf("%d.%d.%d.%d",
-           bits_to_decimal(bits, 0),
-           bits_to_decimal(bits, 8),
-           bits_to_decimal(bits, 16),
-           bits_to_decimal(bits, 24));
-}
-
-long long power_of_2(int n) {
-    long long result = 1;
     for (int i = 0; i < n; i++)
         result = result * 2;
+
     return result;
 }
 
-void make_subnet(int network[], int prefix, int b,
-                 int number, int first[], int last[]) {
-
-    int sub_bits[32];
-
-    for (int k = b - 1; k >= 0; k--) {
-        sub_bits[k] = number % 2;
-        number = number / 2;
-    }
-
-    for (int i = 0; i < 32; i++) {
-        if (i < prefix) {
-            first[i] = network[i];
-            last[i] = network[i];
-        }
-        else if (i < prefix + b) {
-            first[i] = sub_bits[i - prefix];
-            last[i] = sub_bits[i - prefix];
+// Increment binary IP by one
+void increment(int ip[]) {
+    for (int i = 31; i >= 0; i--) {
+        if (ip[i] == 0) {
+            ip[i] = 1;
+            break;
         }
         else {
-            first[i] = 0;
-            last[i] = 1;
+            ip[i] = 0;
         }
     }
 }
 
-void print_subnet(int first[], int last[],
-                  int prefix, long long hosts) {
+// Add a block size to an IP
+void add_block(int ip[], int size) {
+    for (int i = 0; i < size; i++)
+        increment(ip);
+}
 
-    int usable_first[32], usable_last[32], mask[32];
-
+// Check whether two IPs are equal
+int compare_ip(int a[], int b[]) {
     for (int i = 0; i < 32; i++) {
-        usable_first[i] = first[i];
-        usable_last[i] = last[i];
+        if (a[i] != b[i])
+            return 0;
+    }
+    return 1;
+}
+
+// Check whether IP is aligned to block size
+int is_aligned(int ip[], int host_bits) {
+    for (int i = 32 - host_bits; i < 32; i++) {
+        if (ip[i] != 0)
+            return 0;
+    }
+    return 1;
+}
+
+// Align IP to next block boundary
+void align_ip(int ip[], int host_bits) {
+    int start = 32 - host_bits;
+
+    int aligned = 1;
+
+    for (int i = start; i < 32; i++) {
+        if (ip[i] != 0)
+            aligned = 0;
     }
 
-    usable_first[31] = 1;
-    usable_last[31] = 0;
+    if (!aligned) {
+        for (int i = start; i < 32; i++)
+            ip[i] = 0;
 
-    make_mask(prefix, mask);
+        for (int i = start - 1; i >= 0; i--) {
+            if (ip[i] == 0) {
+                ip[i] = 1;
+                break;
+            }
+            else {
+                ip[i] = 0;
+            }
+        }
+    }
+}
 
-    printf("  Hosts given  : %lld\n", hosts);
+// Print subnet details
+void print_subnet(int start[], int prefix, int hosts) {
 
-    printf("  1st IP       : ");
+    int network[32], first[32];
+    int last[32], broadcast[32], mask[32];
+
+    copy_ip(start, network);
+    copy_ip(start, first);
+    copy_ip(start, last);
+    copy_ip(start, broadcast);
+
+    // First usable IP
+    increment(first);
+
+    // Broadcast address
+    for (int i = prefix; i < 32; i++)
+        broadcast[i] = 1;
+
+    copy_ip(broadcast, last);
+    decrement:
+    for (int i = 31; i >= 0; i--) {
+        if (last[i] == 1) {
+            last[i] = 0;
+            break;
+        }
+        else {
+            last[i] = 1;
+        }
+    }
+
+    // Last usable IP = Broadcast - 1
+    copy_ip(last, last);
+    for (int i = 31; i >= 0; i--) {
+        if (last[i] == 1) {
+            last[i] = 0;
+            break;
+        }
+        else {
+            last[i] = 1;
+        }
+    }
+
+    // Subnet mask
+    for (int i = 0; i < 32; i++)
+        mask[i] = (i < prefix) ? 1 : 0;
+
+    printf("\nNetwork Address : ");
+    print_ip(network);
+
+    printf("First IP        : ");
     print_ip(first);
 
-    printf("\n  Last IP      : ");
+    printf("Last IP         : ");
     print_ip(last);
 
-    printf("\n  Usable range : ");
-    print_ip(usable_first);
-    printf(" - ");
-    print_ip(usable_last);
+    printf("Broadcast       : ");
+    print_ip(broadcast);
 
-    printf("\n  Subnet mask  : ");
+    printf("Subnet Mask     : ");
     print_ip(mask);
-    printf(" (/%d)\n", prefix);
+
+    printf("Prefix          : /%d", prefix);
+    printf("\nUsable Hosts    : %d\n", hosts);
+}
+
+// Find host bits needed
+int find_host_bits(int hosts) {
+    int bits = 0;
+
+    while (power_of_2(bits) < hosts + 2)
+        bits++;
+
+    return bits;
 }
 
 int main() {
 
     int choice;
-    int octet[4], prefix;
-    int ip[32], old_mask[32], network[32];
+    char ip[16];
 
-    printf("1. Fixed Length Subnetting\n");
-    printf("2. Variable Length Subnetting\n");
+    int int_ip[32] = {0};
+
+    printf("1. Fixed Length Subnetting (FLSM)\n");
+    printf("2. Variable Length Subnetting (VLSM)\n");
     printf("Enter choice: ");
     scanf("%d", &choice);
 
-    printf("Enter network (IP/prefix): ");
-    scanf("%d.%d.%d.%d/%d",
-          &octet[0], &octet[1],
-          &octet[2], &octet[3], &prefix);
+    printf("\nEnter network IP: ");
+    scanf("%15s", ip);
 
-    for (int i = 0; i < 4; i++) {
-        if (octet[i] < 0 || octet[i] > 255) {
+    // Convert IP string to binary array
+    int temp = 0, i = 0, x, octet = 0;
+
+    while (ip[i] != '\0') {
+
+        if (ip[i] == '.') {
+            if (octet >= 3 || temp > 255) {
+                printf("Invalid IP address\n");
+                return 0;
+            }
+
+            toBinary(temp, int_ip, octet * 8);
+
+            temp = 0;
+            octet++;
+            i++;
+            continue;
+        }
+
+        if (ip[i] < '0' || ip[i] > '9') {
             printf("Invalid IP address\n");
             return 0;
         }
+
+        x = ip[i] - '0';
+        temp = temp * 10 + x;
+
+        if (temp > 255) {
+            printf("Invalid IP address\n");
+            return 0;
+        }
+
+        i++;
     }
 
-    if (prefix < 0 || prefix > 30) {
+    if (octet != 3 || temp > 255) {
+        printf("Invalid IP address\n");
+        return 0;
+    }
+
+    toBinary(temp, int_ip, octet * 8);
+
+    printf("\nIP Address in Binary: ");
+
+    for (int i = 0; i < 32; i++)
+        printf("%d ", int_ip[i]);
+
+    int prefix;
+
+    printf("\nEnter prefix: ");
+    scanf("%d", &prefix);
+
+    if (prefix < 1 || prefix > 30) {
         printf("Invalid prefix\n");
         return 0;
     }
 
-    ip_to_bits(octet, ip);
-    make_mask(prefix, old_mask);
+    // Find original network address
+    int network[32];
 
-    for (int i = 0; i < 32; i++) {
-        network[i] = and_bit(ip[i], old_mask[i]);
-    }
+    copy_ip(int_ip, network);
 
-    // FIXED LENGTH SUBNETTING
+    for (int i = prefix; i < 32; i++)
+        network[i] = 0;
+
+    printf("\nOriginal Network: ");
+    print_ip(network);
+
+    // FLSM
     if (choice == 1) {
 
-        int new_prefix = prefix + 3;
+        int n, required_hosts;
 
-        if (new_prefix > 30) {
-            printf("Not enough host bits for 8 subnets\n");
+        printf("\nEnter number of subnets: ");
+        scanf("%d", &n);
+
+        printf("Enter minimum hosts required per subnet: ");
+        scanf("%d", &required_hosts);
+
+        if (n <= 0 || required_hosts < 1) {
+            printf("Invalid requirements\n");
             return 0;
         }
 
-        int new_mask[32];
-        make_mask(new_prefix, new_mask);
+        int bits = 0;
+        int t = n;
 
-        long long hosts = power_of_2(32 - new_prefix) - 2;
+        while (t > 1 && t % 2 == 0) {
+            t = t / 2;
+            bits++;
+        }
 
-        printf("\nOriginal network: ");
-        print_ip(network);
-        printf("/%d\n", prefix);
+        if (t != 1) {
+            printf("Number of subnets must be a power of 2\n");
+            return 0;
+        }
 
-        printf("New prefix: /%d\n", new_prefix);
-        printf("Hosts per subnet: %lld\n", hosts);
+        int new_prefix = prefix + bits;
 
-        for (int s = 0; s < 8; s++) {
+        if (new_prefix > 30) {
+            printf("Not enough address space\n");
+            return 0;
+        }
 
-            int first[32], last[32];
+        int host_bits = 32 - new_prefix;
+        int size = power_of_2(host_bits);
+        int available_hosts = size - 2;
 
-            make_subnet(network, prefix, 3, s, first, last);
+        if (required_hosts > available_hosts) {
+            printf("Required hosts cannot fit in each subnet\n");
+            return 0;
+        }
 
-            printf("\nSubnet %d\n", s + 1);
-            print_subnet(first, last, new_prefix, hosts);
+        printf("\nBorrowed Bits: %d\n", bits);
+        printf("New Prefix: /%d\n", new_prefix);
+        printf("Number of Subnets: %d\n", n);
+
+        int current[32];
+
+        copy_ip(network, current);
+
+        for (int i = 0; i < n; i++) {
+
+            printf("\nSubnet %d", i + 1);
+
+            print_subnet(current, new_prefix, available_hosts);
+
+            add_block(current, size);
         }
     }
 
-    // VARIABLE LENGTH SUBNETTING (ORIGINAL GROUPING METHOD)
+    // VLSM
     else if (choice == 2) {
 
         int n;
 
-        printf("Enter number of subnets: ");
+        printf("\nEnter number of subnets: ");
         scanf("%d", &n);
 
-        if (n < 2) {
-            printf("Enter at least 2 subnets\n");
+        if (n <= 0 || n > 100) {
+            printf("Invalid number of subnets\n");
             return 0;
         }
 
-        int b = 0;
+        int hosts[100], original[100];
+        int prefixes[100], host_bits[100];
 
-        while (power_of_2(b) < n)
-            b++;
+        for (int i = 0; i < n; i++) {
 
-        int new_prefix = prefix + b;
+            printf("Enter hosts required for subnet %d: ", i + 1);
+            scanf("%d", &hosts[i]);
 
-        if (new_prefix > 30) {
-            printf("Not enough host bits\n");
-            return 0;
+            if (hosts[i] < 1) {
+                printf("Invalid host requirement\n");
+                return 0;
+            }
+
+            original[i] = i + 1;
+            host_bits[i] = find_host_bits(hosts[i]);
+            prefixes[i] = 32 - host_bits[i];
+
+            if (prefixes[i] < prefix || prefixes[i] > 30) {
+                printf("Invalid host requirement for subnet %d\n",
+                       original[i]);
+                return 0;
+            }
         }
 
-        long long total_parts = power_of_2(b);
-        long long part_size = power_of_2(32 - new_prefix);
-        long long remaining = total_parts - (n - 1);
+        // Sort in descending order
+        for (int i = 0; i < n - 1; i++) {
 
-        int k = 0;
+            for (int j = i + 1; j < n; j++) {
 
-        while (power_of_2(k) < remaining)
-            k++;
+                if (hosts[i] < hosts[j]) {
 
-        if (power_of_2(k) != remaining) {
-            printf("Remaining blocks cannot form one valid subnet.\n");
-            printf("Try a different number of subnets.\n");
-            return 0;
+                    int t = hosts[i];
+                    hosts[i] = hosts[j];
+                    hosts[j] = t;
+
+                    t = original[i];
+                    original[i] = original[j];
+                    original[j] = t;
+
+                    t = prefixes[i];
+                    prefixes[i] = prefixes[j];
+                    prefixes[j] = t;
+
+                    t = host_bits[i];
+                    host_bits[i] = host_bits[j];
+                    host_bits[j] = t;
+                }
+            }
         }
 
-        printf("\nOriginal network: ");
-        print_ip(network);
-        printf("/%d\n", prefix);
+        int current[32];
 
-        printf("Borrowed bits: %d\n", b);
-        printf("Total equal parts: %lld\n", total_parts);
+        copy_ip(network, current);
 
-        for (int s = 0; s < n - 1; s++) {
+        printf("\nVLSM Allocation (Largest First)\n");
 
-            int first[32], last[32];
+        for (int i = 0; i < n; i++) {
 
-            make_subnet(network, prefix, b, s, first, last);
+            // Align current address to block boundary
+            align_ip(current, host_bits[i]);
 
-            printf("\nSubnet %d (1 part)\n", s + 1);
+            int size = power_of_2(host_bits[i]);
 
-            print_subnet(first, last, new_prefix,
-                         part_size - 2);
+            int available_hosts = size - 2;
+
+            printf("\nSubnet for requirement %d", original[i]);
+
+            print_subnet(current, prefixes[i], available_hosts);
+
+            // Move to next block
+            add_block(current, size);
         }
-
-        int first[32], last[32], temp[32];
-
-        make_subnet(network, prefix, b,
-                    n - 1, first, temp);
-
-        make_subnet(network, prefix, b,
-                    total_parts - 1, temp, last);
-
-        printf("\nSubnet %d (%lld parts)\n", n, remaining);
-
-        print_subnet(first, last,
-                     new_prefix - k,
-                     remaining * part_size - 2);
     }
 
     else {
